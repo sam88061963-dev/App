@@ -13154,6 +13154,55 @@ Error generating stack: ` + x.message + `
       copyModal&&/* @__PURE__ */ (0,import_jsx_runtime.jsx)(Overlay,{onBg:function(){setCopyModal(null);},children:/* @__PURE__ */ (0,import_jsx_runtime.jsxs)(ModalBox,{title:copyModal.type==="day"?"Copy Full Day":"Copy Shift",onClose:function(){setCopyModal(null);},maxW:340,children:[/* @__PURE__ */ (0,import_jsx_runtime.jsx)("div",{style:{fontSize:13,color:"#8e96b8",marginBottom:12},children:"Select target day:"}),dateTabs.filter(function(d){return d!==selDate;}).map(function(d){return /* @__PURE__ */ (0,import_jsx_runtime.jsx)("button",{style:Object.assign({},S.btnG,{width:"100%",marginBottom:8,textAlign:"left"}),onClick:function(){copyModal.type==="day"?copyDay(d):copyShift(copyModal.tabId,d);},children:fmtDate(d)},d);})]})})
     ]});
   }
+  function BackupCard(props){
+    var pop=props.pop, fileRef=(0,import_react.useRef)(null);
+    function scKeys(){var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("sc_")===0)ks.push(k);}return ks.sort();}
+    function doBackup(){
+      try{
+        var data={};scKeys().forEach(function(k){data[k]=localStorage.getItem(k);});
+        var out={app:"SuperCleaning Management App",type:"sc-backup",version:1,exportedAt:new Date().toISOString(),data:data};
+        var blob=new Blob([JSON.stringify(out,null,2)],{type:"application/json"});
+        var url=URL.createObjectURL(blob),a=document.createElement("a");
+        a.href=url;a.download="supercleaning-backup-"+new Date().toISOString().slice(0,10)+".json";
+        document.body.appendChild(a);a.click();document.body.removeChild(a);
+        setTimeout(function(){URL.revokeObjectURL(url);},1000);
+        pop("Backup downloaded ("+Object.keys(data).length+" data sets)");
+      }catch(e){pop("Backup failed: "+(e&&e.message||e));}
+    }
+    function doRestore(ev){
+      var f=ev.target.files&&ev.target.files[0];ev.target.value="";if(!f)return;
+      var rd=new FileReader();
+      rd.onerror=function(){pop("Could not read that file");};
+      rd.onload=function(){
+        var parsed;
+        try{parsed=JSON.parse(rd.result);}catch(e){pop("Not a valid backup file");return;}
+        if(!parsed||parsed.type!=="sc-backup"||!parsed.data||typeof parsed.data!=="object"||Array.isArray(parsed.data)){pop("Not a SuperCleaning backup file");return;}
+        var keys=Object.keys(parsed.data).filter(function(k){return k.indexOf("sc_")===0&&typeof parsed.data[k]==="string";});
+        if(!keys.length){pop("Backup file is empty");return;}
+        var when=parsed.exportedAt?new Date(parsed.exportedAt).toLocaleString():"unknown date";
+        if(!window.confirm("Restore the backup from "+when+"?\n\nThis replaces the data saved in this browser ("+keys.length+" data sets) and reloads the app. This cannot be undone."))return;
+        var old={};scKeys().forEach(function(k){old[k]=localStorage.getItem(k);});
+        try{
+          Object.keys(old).forEach(function(k){localStorage.removeItem(k);});
+          keys.forEach(function(k){localStorage.setItem(k,parsed.data[k]);});
+        }catch(e){
+          try{scKeys().forEach(function(k){localStorage.removeItem(k);});Object.keys(old).forEach(function(k){localStorage.setItem(k,old[k]);});}catch(e2){}
+          pop("Restore failed \u2014 your existing data was kept");return;
+        }
+        window.location.reload();
+      };
+      rd.readAsText(f);
+    }
+    return (0,import_jsx_runtime.jsxs)("div",{style:Object.assign({},S.card,{padding:"18px 20px",marginBottom:20}),children:[
+      (0,import_jsx_runtime.jsx)("div",{style:{fontWeight:700,marginBottom:6,fontSize:14},children:"\u{1F4BE} Backup & Restore"}),
+      (0,import_jsx_runtime.jsx)("div",{style:{fontSize:12,color:"#64748b",marginBottom:14,lineHeight:1.5},children:"Download everything this app has saved in this browser (workers, punches, schedule, assignments, invoices, price lists, company info, user access) as one file, and restore it here or on another device. The file includes user PINs, so keep it private."}),
+      (0,import_jsx_runtime.jsxs)("div",{style:{display:"flex",gap:10,flexWrap:"wrap"},children:[
+        (0,import_jsx_runtime.jsx)("button",{style:S.btnP,onClick:doBackup,children:"\u{1F4E5} Download Backup"}),
+        (0,import_jsx_runtime.jsx)("button",{style:S.btnG,onClick:function(){fileRef.current&&fileRef.current.click();},children:"\u{1F4E4} Restore from Backup"}),
+        (0,import_jsx_runtime.jsx)("input",{ref:fileRef,type:"file",accept:".json,application/json",style:{display:"none"},onChange:doRestore})
+      ]})
+    ]});
+  }
   function AccessControlCard({ loginUser, pop }) {
     var _users=(0,import_react.useState)(function(){try{return JSON.parse(localStorage.getItem("sc_access_users")||"[]");}catch{return[];}}),accessUsers=_users[0],setAccessUsers=_users[1];
     var _ne=(0,import_react.useState)(""),newEmail=_ne[0],setNewEmail=_ne[1];
@@ -14415,6 +14464,7 @@ Error generating stack: ` + x.message + `
           view === "settings" && !builderOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SectionHead, { title: "Settings", sub: "Admin-only \u2014 manage labor types, vendors, and users" }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AccessControlCard, { loginUser, pop }),
+            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BackupCard, { pop }),
             /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { ...S.card, padding: "18px 20px", marginBottom: 20 }, children: [
               /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { style: { fontWeight: 700, marginBottom: 12, fontSize: 14 }, children: [
                 "\u{1F3E2} Company Info ",
